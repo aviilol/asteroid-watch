@@ -41,6 +41,7 @@ a { color: #9db7ff; }
 .live { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.85rem;
         background: var(--panel); border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; }
 .live .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 0 0 #3ddc9799; animation: pulse 2s infinite; }
+.live.down .dot { background: var(--red); animation: none; }
 @keyframes pulse { 70% { box-shadow: 0 0 0 8px #3ddc9700; } 100% { box-shadow: 0 0 0 0 #3ddc9700; } }
 
 /* ===== Spotlight ===== */

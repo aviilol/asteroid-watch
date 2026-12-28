@@ -66,21 +66,44 @@ async function loadAsteroids() {
   const url = `https://api.nasa.gov/neo/rest/v1/feed?start_date=${startDate}&end_date=${endDate}&api_key=${API_KEY}`;
 
   try {
-    const response = await fetch(url);
-    if (response.status === 429) throw new Error("Too many requests with the demo key. Add your own key in config.js, or try again in an hour.");
-    if (!response.ok) throw new Error(`NASA returned error ${response.status}. Check your API key in config.js.`);
-    const data = await response.json();
+    // Use a saved copy if we fetched this week's data in the last 3 hours.
+    // This keeps us well under NASA's hourly request limit.
+    const cacheKey = `asteroid-watch-${startDate}`;
+    let data = readCache(cacheKey);
+    if (!data) {
+      const response = await fetch(url);
+      if (response.status === 429) throw new Error("NASA's request limit was reached for now. Please try again in a little while.");
+      if (!response.ok) throw new Error(`NASA returned error ${response.status}. Please try again later.`);
+      data = await response.json();
+      writeCache(cacheKey, data);
+    }
 
     // NASA groups asteroids by date; flatten them into one list and simplify each.
     state.all = Object.values(data.near_earth_objects).flat().map(simplifyAsteroid);
 
     $("updated").textContent = `Live from NASA · ${startDate} to ${endDate}`;
+    document.querySelector(".live").classList.remove("down");
     renderAll();
   } catch (error) {
     $("updated").textContent = "Couldn't reach NASA";
+    document.querySelector(".live").classList.add("down");
     $("error-text").textContent = error.message.includes("fetch") ? "Couldn't connect to NASA. Check your internet connection." : error.message;
     $("error").hidden = false;
   }
+}
+
+// Saved copies of NASA's data in this browser (localStorage).
+// Wrapped in try/catch because some browsers block storage.
+const CACHE_HOURS = 3;
+function readCache(key) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved && Date.now() - saved.time < CACHE_HOURS * 3600 * 1000) return saved.data;
+  } catch (e) { /* no saved copy */ }
+  return null;
+}
+function writeCache(key, data) {
+  try { localStorage.setItem(key, JSON.stringify({ time: Date.now(), data })); } catch (e) { /* storage full or blocked */ }
 }
 
 // Keep only the facts the page uses.

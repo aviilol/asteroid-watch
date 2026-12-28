@@ -18,7 +18,8 @@ A web page that shows every asteroid passing near Earth this week, using live da
 2. **It requests data from NASA** with `fetch()` at `https://api.nasa.gov/neo/rest/v1/feed`, sending the start date, end date and API key.
 3. **NASA's answer is grouped by date**, so the code flattens all the days into one list.
 4. **Each asteroid is simplified** to the facts the page uses: name, size, approach time, miss distance, speed and the hazardous flag. NASA gives a size range, so the page uses the average of the minimum and maximum estimates.
-5. **The page is drawn** from that list: spotlight, summary, chart and list. Sorting, filtering and searching redraw only the list, from the data already loaded, so NASA isn't asked again.
+5. **The data is saved in the browser for 3 hours** (localStorage), so refreshing the page doesn't ask NASA again. This keeps the site under NASA's hourly request limit.
+6. **The page is drawn** from that list: spotlight, summary, chart and list. Sorting, filtering and searching redraw only the list, from the data already loaded, so NASA isn't asked again.
 
 ### The distance chart
 Drawn as SVG by `renderChart()` with no charting library.
