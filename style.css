@@ -87,6 +87,17 @@ a { color: #9db7ff; }
 .tooltip strong { display: block; font-size: 0.95rem; margin-bottom: 2px; }
 .tooltip span { color: var(--muted); }
 
+/* ===== Trends (past weeks) ===== */
+.trends { display: grid; gap: 8px; margin-bottom: 10px; }
+.trend-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 48px; gap: 12px; align-items: center; font-size: 0.9rem; }
+.trend-row .week { color: var(--muted); }
+.trend-row.current .week { color: var(--ink); font-weight: 600; }
+.bar { display: flex; height: 22px; background: #ffffff06; border-radius: 6px; overflow: hidden; }
+.bar .safe { background: var(--blue); }
+.bar .haz { background: var(--red); }
+.trend-row .num { text-align: right; font-weight: 600; }
+@media (max-width: 560px) { .trend-row { grid-template-columns: 86px minmax(0, 1fr) 36px; gap: 8px; } }
+
 /* ===== Controls ===== */
 .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
 .segmented { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }

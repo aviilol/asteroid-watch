@@ -63,7 +63,7 @@ async function loadAsteroids() {
   const startDate = formatDate(start);
   const endDate = formatDate(end);
 
-  const url = `https://api.nasa.gov/neo/rest/v1/feed?start_date=${startDate}&end_date=${endDate}&api_key=${API_KEY}`;
+  const url = feedUrl(startDate, endDate);
 
   try {
     // Use a saved copy if we fetched this week's data in the last 3 hours.
@@ -84,12 +84,18 @@ async function loadAsteroids() {
     $("updated").textContent = `Live from NASA · ${startDate} to ${endDate}`;
     document.querySelector(".live").classList.remove("down");
     renderAll();
+    loadTrends(); // past weeks load after the main page is showing
   } catch (error) {
     $("updated").textContent = "Couldn't reach NASA";
     document.querySelector(".live").classList.add("down");
     $("error-text").textContent = error.message.includes("fetch") ? "Couldn't connect to NASA. Check your internet connection." : error.message;
     $("error").hidden = false;
   }
+}
+
+// The NeoWs "feed" address for a date range (max 7 days).
+function feedUrl(startDate, endDate) {
+  return `https://api.nasa.gov/neo/rest/v1/feed?start_date=${startDate}&end_date=${endDate}&api_key=${API_KEY}`;
 }
 
 // Saved copies of NASA's data in this browser (localStorage).
@@ -289,7 +295,133 @@ function row(a) {
     </article>`;
 }
 
-// ---------- 7. Wire up the controls ----------
+// ---------- 7. Trends: past weeks saved in IndexedDB ----------
+// IndexedDB is a NoSQL database built into every browser. It stores
+// JavaScript objects ("records") by a key, a bit like a document database.
+// Each past week is downloaded from NASA once, boiled down to a small summary
+// record, and saved under its start date. Past weeks never change, so the
+// next visit reads them straight from the database instead of asking NASA.
+const TREND_WEEKS = 8;
+
+// Open (or create) the database with one "weeks" store, keyed by start date.
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("asteroid-watch", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("weeks", { keyPath: "start" });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// Read one week's record (or undefined if it isn't saved yet).
+function dbGet(db, start) {
+  return new Promise((resolve, reject) => {
+    const request = db.transaction("weeks").objectStore("weeks").get(start);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// Save one week's record.
+function dbPut(db, record) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("weeks", "readwrite");
+    tx.objectStore("weeks").put(record);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Boil a week of asteroids down to the few numbers the trend chart needs.
+function summarizeWeek(start, end, list) {
+  return {
+    start,
+    end,
+    count: list.length,
+    hazardous: list.filter((a) => a.hazardous).length,
+    closestLunar: list.length ? Math.min(...list.map((a) => a.missLunar)) : null,
+  };
+}
+
+// Past weeks run Sunday to Saturday, so their start dates never change
+// (which is what lets them be saved and reused).
+function pastWeekRanges() {
+  const lastSunday = new Date();
+  lastSunday.setDate(lastSunday.getDate() - lastSunday.getDay());
+  const ranges = [];
+  for (let k = 1; k <= TREND_WEEKS; k++) {
+    const start = new Date(lastSunday);
+    start.setDate(lastSunday.getDate() - 7 * k);
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    ranges.push({ start: formatDate(start), end: formatDate(end) });
+  }
+  return ranges;
+}
+
+async function loadTrends() {
+  const status = $("trend-status");
+  const weeks = [];
+
+  let db = null;
+  try { db = await openDB(); } catch (e) { /* no IndexedDB: download without saving */ }
+
+  for (const [i, range] of pastWeekRanges().entries()) {
+    status.textContent = `Loading week ${i + 1} of ${TREND_WEEKS}…`;
+    let record = db ? await dbGet(db, range.start).catch(() => undefined) : undefined;
+
+    if (!record) {
+      try {
+        const response = await fetch(feedUrl(range.start, range.end));
+        if (!response.ok) break; // e.g. request limit reached: show what we have
+        const data = await response.json();
+        const list = Object.values(data.near_earth_objects).flat().map(simplifyAsteroid);
+        record = summarizeWeek(range.start, range.end, list);
+        if (db) await dbPut(db, record).catch(() => {});
+      } catch (e) {
+        break; // offline: show what we have
+      }
+    }
+    weeks.push(record);
+    renderTrends(weeks);
+  }
+
+  status.textContent = weeks.length === TREND_WEEKS ? "" : `Showing ${weeks.length} of ${TREND_WEEKS} weeks; the rest will load on a later visit.`;
+}
+
+// Short label like "Dec 13–19" or "Dec 27 – Jan 2".
+function weekLabel(start, end) {
+  const s = new Date(`${start}T12:00`), e = new Date(`${end}T12:00`);
+  const month = (d) => d.toLocaleString("en-US", { month: "short" });
+  return s.getMonth() === e.getMonth()
+    ? `${month(s)} ${s.getDate()}–${e.getDate()}`
+    : `${month(s)} ${s.getDate()} – ${month(e)} ${e.getDate()}`;
+}
+
+// Horizontal bars, newest week first. Blue = not hazardous, red = hazardous.
+function renderTrends(weeks) {
+  if (!weeks.length) return;
+  const max = Math.max(...weeks.map((w) => w.count), 1);
+  $("trends").innerHTML = weeks
+    .map((w) => {
+      const safePct = ((w.count - w.hazardous) / max) * 100;
+      const hazPct = (w.hazardous / max) * 100;
+      return `
+        <div class="trend-row" title="${w.count} asteroids, ${w.hazardous} potentially hazardous">
+          <span class="week">${weekLabel(w.start, w.end)}</span>
+          <div class="bar"><div class="safe" style="width:${safePct}%"></div><div class="haz" style="width:${hazPct}%"></div></div>
+          <span class="num">${w.count}</span>
+        </div>`;
+    })
+    .join("");
+
+  const avg = weeks.reduce((sum, w) => sum + w.count, 0) / weeks.length;
+  const totalHaz = weeks.reduce((sum, w) => sum + w.hazardous, 0);
+  $("trend-average").textContent =
+    `Average: ${avg.toFixed(1)} asteroids a week, ${totalHaz} potentially hazardous in total over ${weeks.length} weeks. This week: ${state.all.length}.`;
+}
+
+// ---------- 8. Wire up the controls ----------
 document.querySelectorAll(".segmented button").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".segmented button").forEach((b) => b.classList.remove("active"));
@@ -313,5 +445,5 @@ window.addEventListener("resize", () => {
   resizeTimer = setTimeout(() => { if (state.all.length) renderChart(); }, 150);
 });
 
-// ---------- 8. Start ----------
+// ---------- 9. Start ----------
 loadAsteroids();

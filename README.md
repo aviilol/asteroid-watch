@@ -8,6 +8,7 @@ A web page that shows every asteroid passing near Earth this week, using live da
 - **Summary numbers:** how many asteroids pass this week, how many NASA flags as potentially hazardous, the largest and the fastest.
 - **Distance chart:** every asteroid as a dot, one row per day, placed by how far it misses Earth (in Moon distances). Bigger dot = bigger asteroid; red = potentially hazardous. Hover or tap a dot for details.
 - **Sortable, searchable list:** sort by soonest, closest, largest or fastest; show only hazardous asteroids; search by name. Each name links to NASA JPL's page for that asteroid.
+- **Past 8 weeks trend:** how many asteroids passed each week and how many were hazardous, stored in the browser's IndexedDB database so past weeks only download once.
 - **Size comparisons** to familiar things, from a car to the Golden Gate Bridge.
 - **Loading and error states:** a loading placeholder while NASA responds, and a clear message with a retry button if it can't be reached.
 - **Works on phones** as well as desktops.
@@ -27,6 +28,14 @@ Drawn as SVG by `renderChart()` with no charting library.
 - **Log scale:** distances range from under 1× to over 200× the Moon's distance. On a normal scale everything near Earth would be squashed into a corner; on a log scale each step (1×, 10×, 100×) gets the same space.
 - **Dot size** uses a square root of the asteroid's size, so the biggest asteroids don't cover the rest.
 - The chart redraws when the window is resized, so it always fits the screen.
+
+### Past weeks and the browser database (IndexedDB)
+IndexedDB is a NoSQL database built into every browser. It stores JavaScript objects by key, similar to a document database.
+
+- Past weeks run Sunday to Saturday, so their dates never change. Each one gets a fixed key: its start date.
+- The first time a week is needed, the page downloads it from NASA and saves a small summary record: `{ start, end, count, hazardous, closestLunar }`.
+- On later visits, `loadTrends()` reads each week from the database first and only asks NASA for weeks it doesn't have. In testing, the first visit made 9 NASA requests and the second visit made 0.
+- If NASA's request limit is reached partway through, the page shows the weeks it has and fills in the rest on a later visit.
 
 ### Size comparisons
 `sizeComparison()` picks the biggest familiar object the asteroid is at least as long as, and says how many times longer it is, for example "About 2.2× the length of a blue whale."
@@ -53,7 +62,6 @@ Without `config.js`, the page uses NASA's shared `DEMO_KEY`, which allows a limi
 ## Coming next
 
 - Date picker to look up any week
-- Saving data over time to show trends
 
 ## Data source
 

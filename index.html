@@ -59,6 +59,19 @@
       <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
     </section>
 
+    <!-- ===== Trends: past weeks, saved in the browser's database ===== -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Past 8 weeks</h2>
+          <p class="muted">Asteroids passing near Earth each week. Red = potentially hazardous. Past weeks are saved in your browser's database (IndexedDB), so they only download once.</p>
+        </div>
+        <span class="muted" id="trend-status"></span>
+      </div>
+      <div id="trends" class="trends"></div>
+      <p class="muted" id="trend-average"></p>
+    </section>
+
     <!-- ===== List with controls ===== -->
     <section class="panel">
       <div class="panel-head">
