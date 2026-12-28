@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asteroid Watch — Near-Earth asteroids this week</title>
+  <meta name="description" content="Every asteroid passing near Earth this week, with live data from NASA's Near Earth Object Web Service.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page">
+
+    <!-- ===== Header ===== -->
+    <header class="topbar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="6" fill="#5b8cff"/>
+          <ellipse cx="16" cy="16" rx="14" ry="6" fill="none" stroke="#8ea8ff" stroke-width="1.5" transform="rotate(-25 16 16)"/>
+          <circle cx="28" cy="10.5" r="2.2" fill="#ff6b6b"/>
+        </svg>
+        <span>Asteroid Watch</span>
+      </div>
+      <div class="live"><span class="dot"></span><span id="updated">Connecting to NASA…</span></div>
+    </header>
+
+    <!-- ===== Spotlight: closest approach this week ===== -->
+    <section class="hero" id="hero" aria-live="polite">
+      <div class="hero-text">
+        <p class="eyebrow">Closest approach this week</p>
+        <h1 id="hero-title"><span class="skeleton w60"></span></h1>
+        <p class="hero-sub" id="hero-sub"><span class="skeleton w80"></span></p>
+        <div class="hero-facts" id="hero-facts"></div>
+      </div>
+      <div class="hero-figure" id="hero-figure" aria-hidden="true"></div>
+    </section>
+
+    <!-- ===== Summary numbers ===== -->
+    <section class="stats" id="stats">
+      <div class="stat skeleton-box"></div><div class="stat skeleton-box"></div>
+      <div class="stat skeleton-box"></div><div class="stat skeleton-box"></div>
+    </section>
+
+    <!-- ===== Distance chart ===== -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>How close does each one get?</h2>
+          <p class="muted">Each dot is an asteroid, placed by its miss distance. Bigger dot = bigger asteroid. Hover or tap a dot for details.</p>
+        </div>
+        <div class="legend">
+          <span><i class="key safe"></i>Not hazardous</span>
+          <span><i class="key haz"></i>Potentially hazardous</span>
+        </div>
+      </div>
+      <div id="chart" class="chart"></div>
+      <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+    </section>
+
+    <!-- ===== List with controls ===== -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>All asteroids this week</h2>
+        <span class="muted" id="count"></span>
+      </div>
+
+      <div class="controls">
+        <div class="segmented" role="group" aria-label="Sort by">
+          <button data-sort="soonest" class="active">Soonest</button>
+          <button data-sort="closest">Closest</button>
+          <button data-sort="largest">Largest</button>
+          <button data-sort="fastest">Fastest</button>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="hazard-only"> Hazardous only
+        </label>
+        <input type="search" id="search" placeholder="Search by name…" aria-label="Search asteroids by name">
+      </div>
+
+      <div id="list" class="list"></div>
+      <p id="empty" class="empty" hidden>No asteroids match. Try clearing the search or filter.</p>
+    </section>
+
+    <!-- Shown if NASA can't be reached -->
+    <div id="error" class="error" hidden>
+      <p id="error-text"></p>
+      <button id="retry">Try again</button>
+    </div>
+
+    <footer>
+      <p>Data from NASA's Near Earth Object Web Service (NeoWs), <a href="https://api.nasa.gov" target="_blank" rel="noopener">api.nasa.gov</a>. Sizes are NASA's estimates; distances are at closest approach.</p>
+      <p>Built by Avi Tripathi.</p>
+    </footer>
+  </div>
+
+  <!-- config.js holds your API key. It is NOT uploaded to GitHub. -->
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
